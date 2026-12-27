@@ -1,7 +1,7 @@
 import { v2 as cloudinary } from 'cloudinary';
 import { fileTypeFromBuffer } from 'file-type';
 
-cloudinary.config({ cloud_name: 'dppiuypop', api_key: '658732544232396', api_secret: 'mTYDgFMd4kVudOlTJB3PJsKJb1s', secure: true });
+cloudinary.config({ cloud_name: 'dppiuypop', api_key: '412712715735329', api_secret: 'm04IUY0-awwtr4YoS-1xvxOOIzU', secure: true });
 const allowed = {
   image: new Set(['image/jpeg', 'image/png', 'image/webp']),
   attachment: new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
