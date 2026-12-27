@@ -1,0 +1,5 @@
+node_modules/
+client/dist/
+server/coverage/
+*.log
+.DS_Store
