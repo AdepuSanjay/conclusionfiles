@@ -15,10 +15,10 @@ import { privateAssetUrl, publicPreviewUrl, removeAsset, uploadBuffer, validateF
 import { sendPaymentNotification } from './mailer.js';
 
 const app = express();
-const origin = 'http://localhost:5173';
+const origins = ['http://localhost:5173', 'http://localhost:5174', 'https://conclusionfiles.vercel.app'];
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type'] }));
+app.use(cors({ origin: origins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type'] }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many attempts. Please wait a few minutes and try again.' } });
@@ -51,19 +51,20 @@ const requireFile = (req, field) => req.files?.find((file) => file.fieldname ===
 const findCourse = async (id) => mongoose.isValidObjectId(id) ? Course.findById(id).populate('category') : null;
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.get('/', (req, res) => res.json({ ok: true, service: 'Conclusion Files API' }));
 app.get('/api/config', (req, res) => res.json({ upiId: '8897714968@axl', payeeName: 'Conclusion Files' }));
 app.post('/api/auth/register', authLimiter, body('name').trim().isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters.'), body('email').trim().isEmail().withMessage('Enter a valid email address.'), body('password').isLength({ min: 8, max: 128 }).withMessage('Password must be at least 8 characters.'), respondValidation, asyncRoute(async (req, res) => {
   const email = req.body.email.toLowerCase().trim();
   if (await User.exists({ email })) return res.status(409).json({ message: 'An account with that email already exists.' });
   const user = await User.create({ name: req.body.name.trim(), email, passwordHash: await bcrypt.hash(req.body.password, 12) });
-  issueCookie(res, user.id); res.status(201).json({ user: safeUser(user) });
+  issueCookie(res, user.id, req.secure); res.status(201).json({ user: safeUser(user) });
 }));
 app.post('/api/auth/login', authLimiter, body('email').trim().isEmail().withMessage('Enter a valid email address.'), body('password').notEmpty().withMessage('Password is required.'), respondValidation, asyncRoute(async (req, res) => {
   const user = await User.findOne({ email: req.body.email.toLowerCase().trim() }).select('+passwordHash');
   if (!user || !(await bcrypt.compare(req.body.password, user.passwordHash))) return res.status(401).json({ message: 'Email or password is incorrect.' });
-  issueCookie(res, user.id); res.json({ user: safeUser(user) });
+  issueCookie(res, user.id, req.secure); res.json({ user: safeUser(user) });
 }));
-app.post('/api/auth/logout', (req, res) => { clearCookie(res); res.status(204).end(); });
+app.post('/api/auth/logout', (req, res) => { clearCookie(res, req.secure); res.status(204).end(); });
 app.get('/api/auth/me', requireAuth, (req, res) => res.json({ user: safeUser(req.user) }));
 
 app.get('/api/courses/categories', asyncRoute(async (req, res) => res.json({ categories: await Category.find().sort('name').lean() })));
